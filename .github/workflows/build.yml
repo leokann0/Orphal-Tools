@@ -1,0 +1,91 @@
+name: Build & Release OAT
+
+on:
+  push:
+    branches: [ main, master ]
+    tags: [ 'v*' ]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Release tag (e.g. v1.0.0, leave empty for latest)'
+        required: false
+        default: ''
+      patch_notes:
+        description: 'Patch notes / Changelog for this release'
+        required: false
+        default: 'Bug fixes and performance improvements.'
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 8.7
+
+      - name: Determine Release Tag
+        id: meta
+        shell: bash
+        env:
+          INPUT_VERSION: ${{ github.event.inputs.version }}
+        run: |
+          if [ -n "$INPUT_VERSION" ]; then
+            TAG="$INPUT_VERSION"
+          elif [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
+            TAG="${GITHUB_REF_NAME}"
+          else
+            TAG="latest"
+          fi
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+
+      - name: Build APK
+        run: gradle assembleRelease --no-daemon
+
+      - name: Package APK & Checksum
+        id: pkg
+        shell: bash
+        env:
+          TAG: ${{ steps.meta.outputs.tag }}
+        run: |
+          OUT="OAT-${TAG}.apk"
+          cp app/build/outputs/apk/release/app-release.apk "$OUT"
+          HASH=$(sha256sum "$OUT" | awk '{print $1}')
+          echo "apk=$OUT" >> "$GITHUB_OUTPUT"
+          echo "sha256=$HASH" >> "$GITHUB_OUTPUT"
+
+      - name: Upload Build Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: OAT-${{ steps.meta.outputs.tag }}
+          path: ${{ steps.pkg.outputs.apk }}
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.meta.outputs.tag }}
+          name: OrphalAndroidTools ${{ steps.meta.outputs.tag }}
+          prerelease: false
+          make_latest: true
+          body: |
+            ### OrphalAndroidTools (OAT) `${{ steps.meta.outputs.tag }}`
+
+            **Patch Notes:**
+            ${{ github.event.inputs.patch_notes || 'Automated build from latest commit.' }}
+
+            **APK Checksum (SHA-256):**
+            `${{ steps.pkg.outputs.sha256 }}`
+
+            ---
+            *Download the `.apk` file below directly on your phone and install.*
+          files: |
+            ${{ steps.pkg.outputs.apk }}

@@ -97,7 +97,7 @@ object ShizukuBridge {
             if (Settings.Secure.putString(ctx.contentResolver, key, value)) return
         } catch (_: Throwable) {
         }
-        execSync("settings put secure $key "$value"")
+      execSync("settings put secure $key '$value'")
     }
 
     fun applyTweaksAsync(ctx: Context, onDone: (() -> Unit)? = null) {

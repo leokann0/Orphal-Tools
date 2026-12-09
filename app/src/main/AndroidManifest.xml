@@ -12,8 +12,9 @@
 
     <application
         android:allowBackup="true"
-        android:icon="@android:drawable/sym_def_app_icon"
-        android:label="Nothing Island"
+        android:icon="@mipmap/ic_launcher"
+        android:roundIcon="@mipmap/ic_launcher_round"
+        android:label="OAT"
         android:theme="@android:style/Theme.Material.NoActionBar">
 
         <activity
@@ -27,8 +28,9 @@
         </activity>
 
         <service
-            android:name=".IslandAccessibilityService"
+            android:name=".OatAccessibilityService"
             android:exported="true"
+            android:label="OrphalAndroidTools (OAT)"
             android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
             <intent-filter>
                 <action android:name="android.accessibilityservice.AccessibilityService" />
@@ -39,8 +41,9 @@
         </service>
 
         <service
-            android:name=".IslandNotificationService"
+            android:name=".OatNotificationService"
             android:exported="true"
+            android:label="OrphalAndroidTools (OAT)"
             android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
             <intent-filter>
                 <action android:name="android.service.notification.NotificationListenerService" />

@@ -12,5 +12,5 @@ dependencyResolutionManagement {
         mavenCentral()
     }
 }
-rootProject.name = "NothingIsland"
+rootProject.name = "OrphalAndroidTools"
 include(":app")
